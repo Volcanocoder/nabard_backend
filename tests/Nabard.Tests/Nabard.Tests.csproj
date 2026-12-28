@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\src\Nabard.Game.Host\Nabard.Game.Host.csproj" />
+    <ProjectReference Include="..\..\src\Nabard.Admin.Host\Nabard.Admin.Host.csproj" />
+    <Compile Include="../../unity/Assets/Scripts/Game/BattleSync.cs" Link="BattleSync.cs" />
+    <None Include="battles.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

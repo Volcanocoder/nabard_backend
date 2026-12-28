@@ -1,0 +1,410 @@
+{
+ "Game/OnlineClient.cs": [
+  {
+   "old": "public int side, seed, level0, level1, at, idx, winner, n, delay, trophies, wins, losses;",
+   "new": "public int side, seed, level0, level1, at, idx, winner, n, delay, trophies, wins, losses, tick;"
+  },
+  {
+   "old": "        public void Surrender() {",
+   "new": "        public void Differs(int tick) { Send(\"{\\\"t\\\":\\\"desync\\\",\\\"tick\\\":\" + tick + \"}\"); }\n        public void Surrender() {"
+  },
+  {
+   "old": "public int slot, need; public bool two",
+   "new": "public int slot, need, cards; public bool two"
+  },
+  {
+   "old": "public int[] crowns;",
+   "new": "public int[] crowns; public string node, ticket;   // سرور دیگری که حریف آنجاست"
+  }
+ ],
+ "Game/BattleView.cs": [
+  {
+   "old": "readonly List<OnlineClient.Msg> netPlays = new List<OnlineClient.Msg>();",
+   "new": "readonly List<OnlineClient.Msg> netPlays = new List<OnlineClient.Msg>(); readonly BattleSync sync = new BattleSync(); float silent; bool lostLink;"
+  },
+  {
+   "old": "                if (B.over) Finish();",
+   "new": "                if (B.over && (!online || endMsg != null || lostLink)) Finish();   // آنلاین: برنده را سرور می‌گوید"
+  },
+  {
+   "old": "            while (net.Poll(out var raw))\n            {\n",
+   "new": "            bool closed = net.Closed;   // پیش از خواندن صف، تا پیام end آخر گم نشود\n            silent += Mathf.Min(Time.unscaledDeltaTime, .1f);\n            while (net.Poll(out var raw))\n            {\n                silent = 0;\n"
+  },
+  {
+   "old": "                else if (m.t == \"end\") endMsg = m;",
+   "new": "                else if (m.t == \"hash\") sync.Expect(m.tick, m.h);\n                else if (m.t == \"end\") endMsg = m;"
+  },
+  {
+   "old": "                B.Tick(Battle.DT); ctick++;",
+   "new": "                B.Tick(Battle.DT); ctick++;\n                if (sync.Lost(B, ctick)) { Debug.LogWarning(\"[net] battle differs from the server at tick \" + ctick); net.Differs(ctick); }"
+  },
+  {
+   "old": "            if (net.Closed && endMsg == null && !B.over) { B.over = true; B.winner = Me; }   // اتصال قطع شد",
+   "new": "            // قطع اتصال یا ۱۰ ثانیه سکوت سرور: برد نیست؛ نتیجه را سرور تعیین می‌کند\n            if (endMsg == null && (closed || silent > 10f)) { lostLink = true; if (!B.over || sync.LostAt >= 0) { B.over = true; B.winner = -1; } }"
+  },
+  {
+   "old": "            if (replayOf != null) title = \"پایان بازپخش\";",
+   "new": "            if (replayOf != null) title = \"پایان بازپخش\"; else if (lostLink && w < 0) title = \"اتصال قطع شد\";"
+  },
+  {
+   "old": "            if (practice) UIK.Txt(endRt, \"نبرد تمرینی: نشان و جایزه ندارد\"",
+   "new": "            if (lostLink && w < 0) UIK.Txt(endRt, \"نتیجه را سرور تعیین می‌کند. قطع اتصال وسط نبرد، باخت حساب می‌شود\", 38, Art.Hex(\"#FFE08A\"), TextAnchor.MiddleCenter, true).rectTransform.Place(0, .20f, 1, .30f);\n            if (practice) UIK.Txt(endRt, \"نبرد تمرینی: نشان و جایزه ندارد\""
+  },
+  {
+   "old": "        public Meta.ReplayData replayOf;",
+   "new": "        public Link.Fight fight; bool gaveUp;   // نبردی که سرور چیده و سرور هم حسابش می‌کند\n        public Meta.ReplayData replayOf;"
+  },
+  {
+   "old": "net.Surrender(); return; } B.over = true; B.winner = 1;",
+   "new": "net.Surrender(); return; } gaveUp = true; B.over = true; B.winner = 1;"
+  },
+  {
+   "old": "!practice) { st = Meta.SettleBattle(B); if",
+   "new": "!practice) { if (fight == null) st = Meta.SettleBattle(B); if"
+  },
+  {
+   "old": "            if (st != null)\n            {\n                var row = UIK.Rect(endRt, \"rw\")",
+   "new": "            if (fight != null)\n            {\n                var wait = UIK.Txt(endRt, \"در حال ثبت نتیجه…\", 38, Art.Hex(\"#FFE08A\"), TextAnchor.MiddleCenter, true); wait.rectTransform.Place(0, .20f, 1, .30f);\n                Link.EndFight(fight, B, gaveUp, (got, winner, note) =>\n                {\n                    if (this == null || endRt == null) return;\n                    if (got != null) { Destroy(wait.gameObject); Rewards(got); if (note != null) G.menu.Toast(note); } else wait.Set(note ?? \"نتیجه ثبت نشد\", 40);\n                });\n            }\n            else if (st != null) Rewards(st);\n            EndButtons();\n        }\n        void Rewards(Meta.Settle st)\n        {\n            {\n                var row = UIK.Rect(endRt, \"rw\")"
+  },
+  {
+   "old": "                StartCoroutine(PopRewards(pops));\n            }\n            var rp = replayOf;",
+   "new": "                StartCoroutine(PopRewards(pops));\n            }\n        }\n        void EndButtons()\n        {\n            var rp = replayOf;"
+  }
+ ],
+ "Core/Meta.cs": [
+  {
+   "old": "        public void AddShards(string id, int n)",
+   "new": "        public void SetQT(string k, int v) => Set(qtot, k, v);\n        public void AddShards(string id, int n)"
+  },
+  {
+   "old": "START[c.id] = c.rarity == \"عادی\" ? 1 : c.rarity == \"کمیاب\" ? 3 : c.rarity == \"حماسی\" ? 6 : 9;",
+   "new": "START[c.id] = STARTS[c.rarity == \"عادی\" ? 0 : c.rarity == \"کمیاب\" ? 1 : c.rarity == \"حماسی\" ? 2 : 3];"
+  },
+  {
+   "old": "        // لیگ رنک‌دار (جداً از جاده‌ی جام).",
+   "new": "        // عددهایی که سرور می‌تواند عوض کند (Link.TakeRules)\n        public static readonly int[] STARTS = { 1, 3, 6, 9 };\n        public static double NEED0 = 5, NEEDX = 1.6; public static int GOLDPER = 20, PERGEM = 6, RK_TRO = 1000; public static long Skew;\n        public static (int amount, int price)[] SHOP_G = { (1000, 50), (5000, 220), (12000, 480) }, SHOP_S = { (200, 2000), (1000, 9000) };\n        public static Reward[] GIFTS;\n        // لیگ رنک‌دار (جداً از جاده‌ی جام)."
+  },
+  {
+   "old": "        public static List<ChDef> WeekCH()\n        {\n",
+   "new": "        public static List<ChDef> WeekCH()\n        {\n            if (Link.Owned && Link.Challenges.Count > 0) return Link.Challenges.Select(id => CH.FirstOrDefault(c => c.id == id)).Where(c => c != null).ToList();\n"
+  },
+  {
+   "old": "public static int WeekDaysLeft => 7 -",
+   "new": "public static int WeekDaysLeft => Link.Owned && Link.ChallengeEnds > Now ? 1 + (int)((Link.ChallengeEnds - Now) / 86400000) : 7 -"
+  },
+  {
+   "old": "public const int PASS_N = 20, PASS_STEP = 8;",
+   "new": "public static int PASS_N = 20, PASS_STEP = 8;"
+  },
+  {
+   "old": "public static void RollPass() { if (P.passId",
+   "new": "public static void RollPass() { if (!Link.Owned && P.passId"
+  },
+  {
+   "old": "public const int EVO_LV = 11, EVO_GOLD = 4000, EVO_GEMS = 30, EVO_SLOTS = 2;",
+   "new": "public const int EVO_SLOTS = 2; public static int EVO_LV = 11, EVO_GOLD = 4000, EVO_GEMS = 30;"
+  },
+  {
+   "old": "RankedUnlocked => P.tro >= ARN_T[3];",
+   "new": "RankedUnlocked => P.tro >= RK_TRO;"
+  },
+  {
+   "old": "            if (P.rseason == SeasonKey) return;",
+   "new": "            if (Link.Owned || P.rseason == SeasonKey) return;"
+  },
+  {
+   "old": "public const int MAXLV = 16;",
+   "new": "public static int MAXLV = 16;"
+  },
+  {
+   "old": "Math.Round(5 * Math.Pow(1.6, L - 1));",
+   "new": "Math.Round(NEED0 * Math.Pow(NEEDX, L - 1));"
+  },
+  {
+   "old": "UpCost(int L) => Need(L) * 20;",
+   "new": "UpCost(int L) => Need(L) * GOLDPER;"
+  },
+  {
+   "old": "KhNeed(int i) => 40 *",
+   "new": "KhNeed(int i) => KH[6].n *"
+  },
+  {
+   "old": "public static void RollMissions() { bool",
+   "new": "public static void RollMissions() { if (Link.Owned) return; bool"
+  },
+  {
+   "old": "GiftReady => P.giftDay != Today;",
+   "new": "GiftReady => Link.Owned ? Link.GiftReady : P.giftDay != Today;"
+  },
+  {
+   "old": "GiftReward(int d) { d %= 7; return",
+   "new": "GiftReward(int d) { d %= 7; if (GIFTS != null && GIFTS.Length == 7) return GIFTS[d]; return"
+  },
+  {
+   "old": "DealDay() { if (P.dealDay",
+   "new": "DealDay() { if (!Link.Owned && P.dealDay"
+  },
+  {
+   "old": "            DealDay(); int seed = 17;",
+   "new": "            if (Link.Owned) return Link.Deals.Select(d => (all.FirstOrDefault(c => c.id == d.card), d.n, d.price)).Where(d => d.Item1 != null).ToList();\n            DealDay(); int seed = 17;"
+  },
+  {
+   "old": "Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();",
+   "new": "Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Skew;"
+  },
+  {
+   "old": "public static void RollQ() { if (P.qday",
+   "new": "public static void RollQ() { if (!Link.Owned && P.qday"
+  },
+  {
+   "old": "Math.Ceiling(ChestLeft(c) / 360000.0);",
+   "new": "Math.Ceiling(ChestLeft(c) / (60000.0 * PERGEM));"
+  }
+ ],
+ "Game/GameRoot.cs": [
+  {
+   "old": "byId = cards.ToDictionary(c => c.id); Meta.InitStart(cards);\n        }",
+   "new": "byId = cards.ToDictionary(c => c.id); Meta.InitStart(cards);\n            Link.BuiltIn = cards; Link.UseCards = l => { cards = l; byId = l.ToDictionary(c => c.id); };\n        }"
+  },
+  {
+   "old": "            BuildCanvas();\n            menu =",
+   "new": "            Link.Restore();\n            BuildCanvas();\n            menu ="
+  },
+  {
+   "old": "        public void StartBattle(bool demo = false, int arenaOverride = -1)\n        {\n",
+   "new": "        public void StartBattle(bool demo = false, int arenaOverride = -1, Link.Fight fight = null)\n        {\n            if (Link.Owned && fight == null && !demo && !Meta.Practice && !Meta.TestAll)\n            {   // اقتصاد سرور: حریف را سرور می‌دهد و نتیجه را هم خودش حساب می‌کند\n                string mode = Meta.ChallengeMode != null ? Meta.ChallengeMode.id : Meta.RankedMode ? \"league\" : Meta.TwoV2 ? \"two\" : \"\";\n                Link.StartFight(mode, f => { if (battle == null && online == null) StartBattle(false, arenaOverride, f); });\n                return;\n            }\n"
+  },
+  {
+   "old": "            var cfg = Meta.MakeConfig(cards, byId, demo);\n",
+   "new": "            var cfg = fight != null ? fight.Setup : Meta.MakeConfig(cards, byId, demo);\n            if (fight != null) { Meta.RankedMode = false; Meta.ChallengeMode = null; battle.fight = fight; }\n"
+  },
+  {
+   "old": "            var nb = new Battle(cards, cfg);\n",
+   "new": "            var nb = new Battle(fight != null ? Link.CardsFor(fight.Cards) : cards, cfg);\n"
+  },
+  {
+   "old": "PlayerPrefs.GetString(\"nabard_server\", \"ws://localhost:5055/ws\")",
+   "new": "PlayerPrefs.GetString(\"nabard_server\", string.IsNullOrEmpty(Account.C.server) ? \"ws://localhost:5100/ws\" : Account.C.server)"
+  },
+  {
+   "old": "mode + \"\\\",\\\"code\\\":\\\"\" + (code ?? \"\").Replace(\"\\\"\", \"\") + \"\\\"}\";",
+   "new": "mode + \"\\\",\\\"cards\\\":\" + Link.CardsVersion + \",\\\"code\\\":\\\"\" + (code ?? \"\").Replace(\"\\\"\", \"\") + \"\\\"}\";"
+  },
+  {
+   "old": "string helloJson = \"{\\\"t\\\":\\\"hello\\\",\\\"token\\\":\\\"\" + PlayerPrefs.GetString(\"nabard_token\", \"\") + \"\\\",\\\"name\\\":\\\"\" + nm + \"\\\"}\";",
+   "new": "string helloJson = Link.Hello();"
+  },
+  {
+   "old": "        void Update()\n        {\n            if (online == null) return;",
+   "new": "        void Update()\n        {\n            Link.Tick(Time.unscaledDeltaTime);\n            if (online == null) return;"
+  },
+  {
+   "old": "battle.Begin(new Battle(cards, cfg), Meta.ArenaIdx",
+   "new": "battle.Begin(new Battle(Link.CardsFor(m.cards), cfg), Meta.ArenaIdx"
+  },
+  {
+   "old": "menu.Show(\"home\"); menu.AutoSync();",
+   "new": "menu.Show(\"home\"); menu.AutoSync(); if (Link.On) Link.Look();"
+  },
+  {
+   "old": "            joinJson = json;",
+   "new": "            joinJson = json.Substring(0, json.Length - 1) + \",\\\"moves\\\":1}\";"
+  },
+  {
+   "old": "        void CancelOnline()\n        {",
+   "new": "        // چند سرور داریم: حریف یا اتاق روی سرور دیگری است، پس همان درخواست آنجا فرستاده می‌شود\n        void MoveTo(string node, string ticket)\n        {\n            online.Close(); int cut = joinJson.IndexOf(\",\\\"ticket\\\"\"); if (cut > 0) joinJson = joinJson.Substring(0, cut) + \"}\";\n            if (!string.IsNullOrEmpty(ticket)) joinJson = joinJson.Substring(0, joinJson.Length - 1) + \",\\\"ticket\\\":\\\"\" + ticket + \"\\\"}\";\n            online = new OnlineClient(); _ = online.Run(ServerUrl.TrimEnd('/') + \"/\" + node, Link.Hello());\n        }\n        void CancelOnline()\n        {"
+  },
+  {
+   "old": "                if (m.t == \"error\") { CancelOnline();",
+   "new": "                if (m.t == \"move\") { MoveTo(m.node, m.ticket); return; }\n                if (m.t == \"error\") { CancelOnline();"
+  }
+ ],
+ "Game/MenuUI.cs": [
+  {
+   "old": "    public class MenuUI : MonoBehaviour",
+   "new": "    public partial class MenuUI : MonoBehaviour   // بخش‌های سرور در MenuServer.cs"
+  },
+  {
+   "old": "            Invoke(nameof(AutoSync), 4f);\n",
+   "new": "            Invoke(nameof(AutoSync), 4f); WireServer();\n"
+  },
+  {
+   "old": "            var topB = UIK.Btn(body, \"برترین‌ها\"",
+   "new": "            InboxButton();\n            var topB = UIK.Btn(body, \"برترین‌ها\""
+  },
+  {
+   "old": "Toast(\"لیگ از ۱۰۰۰ نشان (آرنای ۴) باز می‌شود\")",
+   "new": "Toast(\"لیگ از \" + Fa.N(Meta.RK_TRO) + \" نشان باز می‌شود\")"
+  },
+  {
+   "old": "یک صندوق دیگر در حال باز شدن است\"); return; }\n",
+   "new": "یک صندوق دیگر در حال باز شدن است\"); return; }\n                if (Link.Owned) { Link.Do(\"/chests/\" + i + \"/start\", _ => RefreshSlots()); return; }\n"
+  },
+  {
+   "old": "            long left = Meta.ChestLeft(c);\n            if (left <= 0) { OpenChest(i); return; }",
+   "new": "            long left = Meta.ChestLeft(c);\n            if (left <= 0 && Link.Owned) { ServerChest(i, \"open\"); return; }\n            if (left <= 0) { OpenChest(i); return; }"
+  },
+  {
+   "old": "گوهر همین حالا باز کنیم؟\", () => { P.gems",
+   "new": "گوهر همین حالا باز کنیم؟\", () => { if (Link.Owned) { ServerChest(i, \"speed\"); return; } P.gems"
+  },
+  {
+   "old": "        void OpenChest(int i)\n        {\n            var r = Meta.OpenChest(i, G.cards); Sfx",
+   "new": "        void OpenChest(int i) => ShowChest(Meta.OpenChest(i, G.cards));\n        void ShowChest(Meta.ChestResult r)\n        {\n            Sfx"
+  },
+  {
+   "old": "Art.Hex(\"#7A8BA8\"), () => { P.steel -=",
+   "new": "Art.Hex(\"#7A8BA8\"), () => { if (Link.Owned) { ServerCard(c, \"armor\", \"open\"); return; } P.steel -="
+  },
+  {
+   "old": "Art.Hex(\"#8A5AE0\"), () => { P.gems -=",
+   "new": "Art.Hex(\"#8A5AE0\"), () => { if (Link.Owned) { ServerCard(c, \"power\", \"open\"); return; } P.gems -="
+  },
+  {
+   "old": "Art.Hex(\"#E0A81E\"), () => { Meta.Evolve(c.id);",
+   "new": "Art.Hex(\"#E0A81E\"), () => { if (Link.Owned) { ServerCard(c, \"evolve\", \"open\"); return; } Meta.Evolve(c.id);"
+  },
+  {
+   "old": "                P.AddShards(c.id, -nd); P.gold -= Meta.UpCost(L);",
+   "new": "                if (Link.Owned) { ServerCard(c, \"upgrade\", \"upgrade\", () => { Sfx.SayLater(\"an_up\", .9f); StartCoroutine(LevelUpFx(c, L, L + 1)); }); return; }\n                P.AddShards(c.id, -nd); P.gold -= Meta.UpCost(L);"
+  },
+  {
+   "old": "                    P.gold -= d.price; P.AddShards",
+   "new": "                    if (Link.Owned) { ServerBuy(\"deal\", idx); return; }\n                    P.gold -= d.price; P.AddShards"
+  },
+  {
+   "old": "                    if (!Meta.AddChest(k)) {",
+   "new": "                    if (Link.Owned) { ServerBuy(\"chest\", k); return; }\n                    if (!Meta.AddChest(k)) {"
+  },
+  {
+   "old": "            int[,] offers = { { 1000, 50 }, { 5000, 220 }, { 12000, 480 } };\n            for (int i = 0; i < 3; i++)\n            {\n                int gold = offers[i, 0], gem = offers[i, 1];",
+   "new": "            for (int i = 0; i < Meta.SHOP_G.Length; i++)\n            {\n                int k = i, gold = Meta.SHOP_G[i].amount, gem = Meta.SHOP_G[i].price;"
+  },
+  {
+   "old": "P.gems >= gem, () => { P.gems -= gem;",
+   "new": "P.gems >= gem, () => { if (Link.Owned) { ServerBuy(\"gold\", k); return; } P.gems -= gem;"
+  },
+  {
+   "old": "            Offer(g3, Fa.N(200) + \" پولاد\", Art.UI(\"steel\"), Fa.N(2000) + \" زر\", P.gold >= 2000, () => { P.gold -= 2000; P.steel += 200; Meta.Save(); Refresh(); });\n            Offer(g3, Fa.N(1000) + \" پولاد\", Art.UI(\"steel\"), Fa.N(9000) + \" زر\", P.gold >= 9000, () => { P.gold -= 9000; P.steel += 1000; Meta.Save(); Refresh(); });\n            UIK.Txt(UIK.Row(content, 70), \"خرید با پول واقعی در این نسخه نیست.\", 28, Art.Hex(\"#9FB3E6\")).rectTransform.Fill();\n",
+   "new": "            for (int i = 0; i < Meta.SHOP_S.Length; i++)\n            {\n                int k = i, n = Meta.SHOP_S[i].amount, cost = Meta.SHOP_S[i].price;\n                Offer(g3, Fa.N(n) + \" پولاد\", Art.UI(\"steel\"), Fa.N(cost) + \" زر\", P.gold >= cost, () => { if (Link.Owned) { ServerBuy(\"steel\", k); return; } P.gold -= cost; P.steel += n; Meta.Save(); Refresh(); });\n            }\n            Products(content);\n"
+  },
+  {
+   "old": "Art.Hex(\"#F4A81C\"), () => { if (Meta.RoadClaim(k))",
+   "new": "Art.Hex(\"#F4A81C\"), () => { if (Link.Owned) { ServerClaim(\"road/\" + k); return; } if (Meta.RoadClaim(k))"
+  },
+  {
+   "old": "Art.Hex(\"#F4A81C\"), () => { if (Meta.PassClaim(",
+   "new": "Art.Hex(\"#F4A81C\"), () => { if (Link.Owned) { ServerClaim(\"pass\"); return; } if (Meta.PassClaim("
+  },
+  {
+   "old": "AddListener(() => { if (Meta.GiftClaim(",
+   "new": "AddListener(() => { if (Link.Owned) { ServerClaim(\"gift\"); return; } if (Meta.GiftClaim("
+  },
+  {
+   "old": "Art.Hex(\"#F4A81C\"), () => { var rw = Meta.MReward(P.ms[k]);",
+   "new": "Art.Hex(\"#F4A81C\"), () => { if (Link.Owned) { freshMs = k; ServerClaim(\"mission/\" + k); return; } var rw = Meta.MReward(P.ms[k]);"
+  },
+  {
+   "old": "Art.Hex(\"#F4A81C\"), () => { if (Meta.MastClaim(",
+   "new": "Art.Hex(\"#F4A81C\"), () => { if (Link.Owned) { Link.Do(\"/cards/\" + cid + \"/mastery\", Won); return; } if (Meta.MastClaim("
+  },
+  {
+   "old": "Art.Hex(\"#2FA51D\"), () => { Meta.Give(Meta.KhReward(k));",
+   "new": "Art.Hex(\"#2FA51D\"), () => { if (Link.Owned) { ServerClaim(\"quest\"); return; } Meta.Give(Meta.KhReward(k));"
+  },
+  {
+   "old": "            if (evTab) {\n            {   // راه فصل",
+   "new": "            if (evTab) {\n            ServerEvents(content);\n            {   // راه فصل"
+  },
+  {
+   "old": "        void Draft(Meta.ChDef d)\n        {\n            var rnd = new System.Random(); var pool = G.cards",
+   "new": "        void Draft(Meta.ChDef d, Link.Fight fight = null)\n        {\n            if (Link.Owned && fight == null) { Link.StartFight(d.id, f => { if (f.Pool != null) Draft(d, f); }); return; }\n            var rnd = new System.Random(); var pool = fight != null ? fight.Pool.Select(id => G.byId[id]).ToList() : G.cards"
+  },
+  {
+   "old": "bool keepA = rnd.Next(2) == 0;",
+   "new": "bool keepA = fight == null && rnd.Next(2) == 0;"
+  },
+  {
+   "old": "() => { CloseModal(); Meta.RankedMode = false; Meta.ChallengeMode = d; Meta.DraftDeck0",
+   "new": "() => { CloseModal(); if (fight != null) { fight.Picks = Enumerable.Range(0, 4).Select(q => mine[q] == pool[q * 2].id ? 0 : 1).ToList(); fight.Setup.deck0 = mine; fight.Setup.deck1 = opp; G.StartBattle(false, -1, fight); return; } Meta.RankedMode = false; Meta.ChallengeMode = d; Meta.DraftDeck0"
+  },
+  {
+   "old": "TestMode => PlayerPrefs.GetInt(\"nabard_test\", 0) == 1;",
+   "new": "TestMode => !Link.Owned && PlayerPrefs.GetInt(\"nabard_test\", 0) == 1;"
+  },
+  {
+   "old": "            Section(content, \"ابزار آزمایش\");\n",
+   "new": "            AccountRows(content);\n            if (!Link.Owned) {\n            Section(content, \"ابزار آزمایش\");\n"
+  },
+  {
+   "old": "rs.GetComponent<RectTransform>().Place(0, 0, .5f, 1, 0, 0, 8, 0);\n",
+   "new": "rs.GetComponent<RectTransform>().Place(0, 0, .5f, 1, 0, 0, 8, 0);\n            }\n"
+  },
+  {
+   "old": "[Serializable] class CChat { public string from, text; public long ts; }",
+   "new": "[Serializable] class CChat { public string from, text, pid; public long ts, id; }"
+  },
+  {
+   "old": "            string hello = \"{\\\"t\\\":\\\"hello\\\",\\\"token\\\":\\\"\" + PlayerPrefs.GetString(\"nabard_token\", \"\") + \"\\\",\\\"name\\\":\\\"\" + nm + \"\\\"}\";\n            cloudMode",
+   "new": "            string hello = Link.Hello();\n            cloudMode"
+  },
+  {
+   "old": "            string hello = \"{\\\"t\\\":\\\"hello\\\",\\\"token\\\":\\\"\" + PlayerPrefs.GetString(\"nabard_token\", \"\") + \"\\\",\\\"name\\\":\\\"\" + nm + \"\\\"}\";\n            clanNet",
+   "new": "            string hello = Link.Hello();\n            clanNet"
+  },
+  {
+   "old": "{ CloudEnd(\"پیشرفت در سرور ذخیره شد\"); return; }",
+   "new": "{ CloudEnd(\"پیشرفت در سرور ذخیره شد\"); if (Link.Start.IsNull) Link.Begin(); return; }"
+  },
+  {
+   "old": "{ CloudEnd(\"هنوز چیزی در سرور ذخیره نشده\"); return; }",
+   "new": "{ CloudEnd(\"هنوز چیزی در سرور ذخیره نشده\"); Link.Begin(); return; }"
+  },
+  {
+   "old": "G.ImportProfile(m.data); CloudEnd(\"پیشرفت از سرور بازیابی شد\");",
+   "new": "G.ImportProfile(m.data); CloudEnd(\"پیشرفت از سرور بازیابی شد\"); Link.Begin();"
+  },
+  {
+   "old": "            string raw = (GUIUtility.systemCopyBuffer ?? \"\").Replace(\"-\", \"\").Trim().ToLowerInvariant();\n",
+   "new": "            string raw = (GUIUtility.systemCopyBuffer ?? \"\").Replace(\"-\", \"\").Trim().ToLowerInvariant();\n            if (raw.Length >= 10 && raw.Length < 20) { SupportCode(raw); return; }\n"
+  },
+  {
+   "old": "PlayerPrefs.SetString(\"nabard_token\", raw); PlayerPrefs.Save(); CloudStart(2);",
+   "new": "PlayerPrefs.SetString(\"nabard_token\", raw); PlayerPrefs.Save(); Link.Forget(); CloudStart(2);"
+  },
+  {
+   "old": "if (!string.IsNullOrEmpty(m.card)) { P.AddShards(m.card, -1); P.gold += m.gold; P.AddQ(\"donate\", 1); Meta.Save();",
+   "new": "if (!string.IsNullOrEmpty(m.card)) { if (Link.Owned) Link.Look(); else { P.AddShards(m.card, -1); P.gold += m.gold; P.AddQ(\"donate\", 1); Meta.Save(); }"
+  },
+  {
+   "old": "if (m.gifts != null) { foreach",
+   "new": "if (m.gifts != null) { if (Link.Owned) Link.Look(); foreach"
+  },
+  {
+   "old": "G.byId.ContainsKey(g.card ?? \"\")) { P.AddShards(g.card, g.n);",
+   "new": "G.byId.ContainsKey(g.card ?? \"\")) { if (!Link.Owned) P.AddShards(g.card, g.n);"
+  },
+  {
+   "old": "clanChat.Add(new CChat { from = m.from, text = m.text, ts = m.ts });",
+   "new": "{ var cj = Json.Read(raw); clanChat.Add(new CChat { from = m.from, text = m.text, ts = m.ts, id = cj[\"id\"].Long, pid = cj[\"pid\"].Text }); }"
+  },
+  {
+   "old": "                        UIK.Txt(r, Fa.N(mb.trophies) + \" جام\", 30, Art.Saffron, TextAnchor.MiddleLeft).rectTransform.Place(0, 0, .3f, 1, 24, 0, 0, 0);\n",
+   "new": "                        UIK.Txt(r, Fa.N(mb.trophies) + \" جام\", 30, Art.Saffron, TextAnchor.MiddleLeft).rectTransform.Place(0, 0, .3f, 1, 24, 0, 0, 0);\n                        if (mb.id != myAccId) Tap(r, () => ReportScr(mb.id, mb.name, 0));\n"
+  },
+  {
+   "old": "                    UIK.Txt(bub.transform, cm.text, 30,",
+   "new": "                    if (!string.IsNullOrEmpty(cm.pid) && cm.pid != myAccId) Tap(bub.rectTransform, () => ReportScr(cm.pid, cm.from, cm.id));\n                    UIK.Txt(bub.transform, cm.text, 30,"
+  }
+ ],
+ "Game/Account.cs": [
+  {
+   "old": "privacyUrl = \"\", telegram = \"\";",
+   "new": "privacyUrl = \"\", telegram = \"\", server = \"\", store = \"\"; public int version;"
+  },
+  {
+   "old": "try { C = JsonUtility.FromJson<Cfg>(r.downloadHandler.text) ?? C; } catch { } }",
+   "new": "try { C = JsonUtility.FromJson<Cfg>(r.downloadHandler.text) ?? C; if (!string.IsNullOrEmpty(C.store)) Link.Store = C.store; if (C.version > 0) Link.Version = C.version; } catch { } }\n            Link.FindStore(); Link.Begin(); if (GameRoot.I != null && GameRoot.I.menu != null) GameRoot.I.menu.CheckVersion();"
+  }
+ ]
+}

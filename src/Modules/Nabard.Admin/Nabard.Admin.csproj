@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Nabard.Shared\Nabard.Shared.csproj" />
+    <ProjectReference Include="..\..\Nabard.Data\Nabard.Data.csproj" />
+    <ProjectReference Include="..\Nabard.Players\Nabard.Players.csproj" />
+    <ProjectReference Include="..\Nabard.Services\Nabard.Services.csproj" />
+    <ProjectReference Include="..\Nabard.LiveConfig\Nabard.LiveConfig.csproj" />
+  </ItemGroup>
+  <ItemGroup><PackageReference Include="QRCoder" Version="1.6.0" /></ItemGroup>
+</Project>

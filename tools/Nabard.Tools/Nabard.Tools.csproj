@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\Modules\Nabard.Players\Nabard.Players.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Nabard.Admin\Nabard.Admin.csproj" /></ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Battle.cs is the game's own file, byte for byte. It is never edited here. -->
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="cards.json" LogicalName="cards.json" />
+    <EmbeddedResource Include="Battle.cs" LogicalName="Battle.cs" />
+  </ItemGroup>
+</Project>

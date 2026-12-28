@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Nabard.Admin.Host/Nabard.Admin.Host.csproj" />
+    <Project Path="src/Nabard.Data/Nabard.Data.csproj" />
+    <Project Path="src/Nabard.Game.Host/Nabard.Game.Host.csproj" />
+    <Project Path="src/Nabard.Shared/Nabard.Shared.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Nabard.Admin/Nabard.Admin.csproj" />
+    <Project Path="src/Modules/Nabard.Battle/Nabard.Battle.csproj" />
+    <Project Path="src/Modules/Nabard.Economy/Nabard.Economy.csproj" />
+    <Project Path="src/Modules/Nabard.LiveConfig/Nabard.LiveConfig.csproj" />
+    <Project Path="src/Modules/Nabard.Services/Nabard.Services.csproj" />
+    <Project Path="src/Modules/Nabard.Players/Nabard.Players.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Nabard.Tools/Nabard.Tools.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Nabard.Tests/Nabard.Tests.csproj" />
+  </Folder>
+</Solution>

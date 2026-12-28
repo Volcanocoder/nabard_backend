@@ -1,0 +1,35 @@
+# Local and staging only: ports listen on this machine, not on the internet.
+# First: copy .env.example to .env and put a long password in it.
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: nabard, POSTGRES_DB: nabard, POSTGRES_PASSWORD: "${DB_PASSWORD:?put DB_PASSWORD in .env}" }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U nabard"], interval: 5s, retries: 20 }
+    restart: unless-stopped
+  game:
+    build: { context: ., args: { HOST: Nabard.Game.Host } }
+    environment:
+      Urls: "http://0.0.0.0:5100"
+      ConnectionStrings__Game: "Host=db;Username=nabard;Password=${DB_PASSWORD};Database=nabard"
+      Stores__BazaarSecret: "${BAZAAR_SECRET:-}"
+      Stores__MyketToken: "${MYKET_TOKEN:-}"
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["127.0.0.1:5100:5100"]
+    stop_grace_period: 20s
+    restart: unless-stopped
+  admin:
+    build: { context: ., args: { HOST: Nabard.Admin.Host } }
+    environment:
+      Urls: "http://0.0.0.0:5200"
+      ConnectionStrings__Game: "Host=db;Username=nabard;Password=${DB_PASSWORD};Database=nabard"
+      KeyFolder: /keys
+      Stores__BazaarSecret: "${BAZAAR_SECRET:-}"
+      Stores__MyketToken: "${MYKET_TOKEN:-}"
+    volumes: ["keys:/keys"]
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["127.0.0.1:5200:5200"]
+    restart: unless-stopped
+volumes:
+  db:
+  keys:

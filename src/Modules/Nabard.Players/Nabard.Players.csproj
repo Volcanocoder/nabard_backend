@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\Nabard.Data\Nabard.Data.csproj" />
+    <ProjectReference Include="..\Nabard.Battle\Nabard.Battle.csproj" />
+  </ItemGroup>
+</Project>

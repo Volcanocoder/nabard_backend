@@ -1,0 +1,6 @@
+*.user
+.env
+.vs/
+bin/
+database-password.txt
+obj/
